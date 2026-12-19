@@ -49,4 +49,69 @@
     return Math.atan2(groundY(x + 6) - groundY(x - 6), 12);
   }
 
-  const bike = { x: 80
+  const bike = { x: 80, y: 0, vx: 0, vy: 0, angle: 0, spin: 0, grounded: true, airRotation: 0, lastAngle: 0 };
+  let points = 0, crashed = false, started = false;
+  let best = Number(localStorage.getItem('motocross_best') || 0);
+  document.getElementById('best').textContent = best;
+  const keys = { gas: false, brake: false, back: false, fwd: false };
+
+  function reset() {
+    bike.x = 80; bike.y = groundY(80); bike.vx = 0; bike.vy = 0;
+    bike.angle = groundAngle(80); bike.spin = 0; bike.grounded = true;
+    bike.airRotation = 0; bike.lastAngle = bike.angle;
+    points = 0; crashed = false; started = false;
+    document.getElementById('msg').textContent = '🏍️ Toca GAS para salir';
+    updateHud();
+  }
+  function updateHud() {
+    const dist = Math.max(0, Math.floor((bike.x - 80) / 25));
+    document.getElementById('dist').textContent = dist;
+    document.getElementById('points').textContent = points;
+    if (dist > best) { best = dist; localStorage.setItem('motocross_best', best); document.getElementById('best').textContent = best; }
+  }
+  function crash() {
+    if (crashed) return;
+    crashed = true;
+    document.getElementById('msg').textContent = '💥 ¡Caída! Toca Reiniciar';
+    if (navigator.vibrate) navigator.vibrate(200);
+  }
+
+  let last = performance.now();
+  function step(now) {
+    const dt = Math.min(0.033, (now - last) / 1000); last = now;
+    if (!crashed) {
+      const slope = groundAngle(bike.x);
+      if (bike.grounded) {
+        // En el suelo: gas empuja siguiendo la pendiente, la gravedad tira cuesta abajo.
+        if (keys.gas) { started = true; bike.vx += Math.cos(slope) * 520 * dt; bike.vy += Math.sin(slope) * 520 * dt; }
+        if (keys.brake) { bike.vx *= Math.pow(0.12, dt); bike.vy *= Math.pow(0.12, dt); }
+        bike.vx += -Math.sin(slope) * Math.cos(slope) * 420 * dt;
+        bike.vy += -Math.sin(slope) * Math.sin(slope) * 420 * dt;
+        bike.vx *= Math.pow(0.55, dt); bike.vy *= Math.pow(0.55, dt);
+        bike.x += bike.vx * dt; bike.y += bike.vy * dt;
+        const gy = groundY(bike.x);
+        if (bike.y < gy - 4 && bike.vy < -60) {
+          bike.grounded = false; bike.airRotation = 0; bike.lastAngle = bike.angle;
+          bike.spin = (slope - groundAngle(bike.x - 40)) * 2.2;
+          document.getElementById('msg').textContent = '🕊️ ¡En el aire! Inclina la moto';
+        } else {
+          bike.y = gy; bike.angle = groundAngle(bike.x); bike.spin = 0;
+        }
+      } else {
+        // En el aire: gravedad e inclinación con los botones.
+        bike.vy += 600 * dt;
+        if (keys.back) bike.spin -= 5.2 * dt;
+        if (keys.fwd) bike.spin += 5.2 * dt;
+        if (keys.gas) bike.spin -= 1.6 * dt;   // el gas levanta la rueda delantera
+        if (keys.brake) bike.spin += 1.6 * dt; // el freno baja el morro
+        bike.angle += bike.spin * dt;
+        let delta = bike.angle - bike.lastAngle;
+        bike.airRotation += delta; bike.lastAngle = bike.angle;
+        bike.x += bike.vx * dt; bike.y += bike.vy * dt;
+        const gy = groundY(bike.x);
+        if (bike.y >= gy) {
+          bike.y = gy;
+          let diff = ((bike.angle - groundAngle(bike.x)) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+          if (Math.abs(diff) > 1.15) { crash(); }
+          else {
+            const flips = Math.floor(Math.abs(bike.airRotation)
