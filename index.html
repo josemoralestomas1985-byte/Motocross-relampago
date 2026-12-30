@@ -29,11 +29,26 @@
   .bigbtn { border: 0; border-radius: 999px; padding: 16px 34px; font-size: 22px; font-weight: 900; background: #ffd23f; color: #111; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
   .smallbtn { border: 2px solid rgba(255,255,255,.85); border-radius: 999px; padding: 11px 22px; font-size: 16px; font-weight: 800; background: rgba(16,19,26,.55); color: #fff; }
   #menu.hidden { display: none; }
+  #rotate { position: fixed; inset: 0; z-index: 20; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 28px; text-align: center; color: #fff; background: linear-gradient(160deg,#123a8f,#0a1f4d); }
+  #rotate .phone { font-size: 64px; animation: tilt 1.2s ease-in-out infinite alternate; }
+  #rotate h2 { font-size: clamp(28px,8vw,42px); } #rotate p { font-weight: 700; max-width: 420px; }
+  @keyframes tilt { from { transform: rotate(-18deg); } to { transform: rotate(72deg); } }
+  @media (orientation: portrait) { #rotate { display: flex; } }
+  @media (orientation: landscape) {
+    #hud { top: 8px; left: 12px; right: 12px; } #hud span { padding: 6px 13px; font-size: clamp(14px,3.2vh,19px); }
+    #msg { top: 13%; font-size: clamp(22px,6vh,38px); }
+    .controls { bottom: max(10px, env(safe-area-inset-bottom)); gap: 10px; }
+    #leftControls { left: max(12px, env(safe-area-inset-left)); } #rightControls { right: max(12px, env(safe-area-inset-right)); }
+    .btn { width: clamp(72px,21vh,104px); height: clamp(72px,21vh,104px); font-size: clamp(13px,3.4vh,18px); }
+    #restart, #sound, #pause { top: 50px; padding: 7px 13px; font-size: 14px; }
+    #menu { gap: 9px; padding: 12px 20px; } #menu h1 { font-size: clamp(32px,9vh,58px); } .bigbtn { padding: 12px 32px; }
+  }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="hud"><span>🏁 <span id="dist">0</span> m</span><span>⭐ <span id="points">0</span></span><span>🏆 <span id="best">0</span> m</span></div>
+<div id="rotate"><div class="phone">📱</div><h2>Gira el móvil</h2><p>Motocross Relámpago se juega en horizontal para ver mejor la pista y hacer acrobacias.</p></div>
 <div id="msg">🏍️ Toca GAS para salir</div>
 <button id="sound">🔊 Sonido</button>
 <button id="pause">⏸ Pausa</button>
@@ -41,7 +56,7 @@
 <div id="menu">
   <h1>🏍️ Motocross Relámpago</h1>
   <p>🏆 Récord: <span id="menuBest">0</span> m</p>
-  <p>En 5 segundos: 🔥 GAS para avanzar · 🛑 FRENO para bajar el morro · ◀ ▶ inclina en el aire · aterriza bien y haz flips para sumar ⭐</p>
+  <p>En 5 segundos: 🔥 GAS para avanzar · 🛑 FRENO para bajar el morro · ◀ ▶ gira fácil en el aire · aterriza bien y haz flips para sumar ⭐</p>
   <button class="bigbtn" id="play">▶ JUGAR</button>
   <button class="smallbtn" id="share">📣 Compartir mi récord</button>
   <p>Creado por Jose Antonio Morales Tomás</p>
@@ -53,7 +68,7 @@
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0;
   function resize() { const dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; ctx.setTransform(dpr,0,0,dpr,0,0); }
-  addEventListener('resize', resize); resize();
+  addEventListener('resize', resize); resize(); addEventListener('orientationchange', () => setTimeout(resize, 80));
   // Circuito: colinas y rampas con senos combinados.
   function groundY(x) { return Math.sin(x * 0.004) * 90 + Math.sin(x * 0.011 + 1.7) * 45 + Math.sin(x * 0.023 + 0.4) * 18 - Math.max(0, Math.sin(x * 0.0016)) * 60; }
   function groundAngle(x) { return Math.atan2(groundY(x + 6) - groundY(x - 6), 12); }
@@ -118,33 +133,44 @@
         const gy = groundY(bike.x);
         if (bike.y < gy - 4 && bike.vy < -60) {
           bike.grounded = false; bike.airRotation = 0; bike.lastAngle = bike.angle;
-          bike.spin = (slope - groundAngle(bike.x - 40)) * 2.2;
+          bike.spin = (slope - groundAngle(bike.x - 40)) * 2.8;
           document.getElementById('msg').textContent = '🕊️ ¡En el aire! Inclina la moto';
         } else {
           bike.y = gy; bike.angle = groundAngle(bike.x); bike.spin = 0;
         }
       } else {
         // En el aire: gravedad e inclinación con los botones.
-        bike.vy += 540 * dt;
-        if (keys.back) bike.spin -= 6.0 * dt;
-        if (keys.fwd) bike.spin += 6.0 * dt;
-        if (keys.gas) bike.spin -= 1.6 * dt;   // el gas levanta la rueda delantera
-        if (keys.brake) bike.spin += 1.6 * dt; // el freno baja el morro
+        bike.vy += 520 * dt;
+        const lean = (keys.fwd ? 1 : 0) - (keys.back ? 1 : 0);
+        if (lean) bike.spin += lean * 11.5 * dt; // giro aéreo rápido y preciso
+        if (keys.gas) bike.spin -= 3.2 * dt;   // el gas levanta la rueda delantera
+        if (keys.brake) bike.spin += 3.2 * dt; // el freno baja el morro
+        if (!lean && !keys.gas && !keys.brake) {
+          bike.spin *= Math.pow(0.35, dt); // al soltar, la moto se estabiliza suave
+          // Ayuda amable: cayendo y cerca del suelo, alinea hacia la pendiente.
+          const heightAbove = groundY(bike.x) - bike.y;
+          if (bike.vy > 80 && heightAbove < 190 && Math.abs(bike.spin) < 2.4) {
+            let align = ((groundAngle(bike.x) - bike.angle) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+            bike.spin += align * 2.6 * dt;
+          }
+        }
+        bike.spin = Math.max(-7.6, Math.min(7.6, bike.spin));
         bike.angle += bike.spin * dt;
         let delta = bike.angle - bike.lastAngle;
         bike.airRotation += delta; bike.lastAngle = bike.angle;
+        const rotDeg = Math.abs(Math.round(bike.airRotation * 180 / Math.PI)); if (rotDeg >= 120) document.getElementById('msg').textContent = '🤸 Girando ' + rotDeg + '° · suelta para estabilizar';
         bike.x += bike.vx * dt; bike.y += bike.vy * dt;
         const gy = groundY(bike.x);
         if (bike.y >= gy) {
           bike.y = gy;
           let diff = ((bike.angle - groundAngle(bike.x)) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
-          if (Math.abs(diff) > 1.15) { crash(); }
+          if (Math.abs(diff) > 1.35) { crash(); }
           else {
             const flips = Math.floor(Math.abs(bike.airRotation) / (Math.PI * 2));
             if (flips > 0) {
               points += flips * 500;
               document.getElementById('msg').textContent = (bike.airRotation < 0 ? '🤸 ¡Backflip! +' : '🤸 ¡Frontflip! +') + (flips * 500);
-            } else if (started) document.getElementById('msg').textContent = Math.abs(diff) < 0.25 ? '✅ ¡Aterrizaje perfecto!' : '👍 ¡Buen aterrizaje!';
+            } else if (started) document.getElementById('msg').textContent = Math.abs(diff) < 0.38 ? '✅ ¡Aterrizaje perfecto!' : '👍 ¡Buen aterrizaje!';
             bike.grounded = true; bike.angle = groundAngle(bike.x); bike.spin = 0; spawnDust(10, 130);
             bike.vy = Math.sin(bike.angle) * Math.abs(bike.vx);
           }
@@ -190,6 +216,18 @@
       sx === 0 ? ctx.moveTo(sx, y) : ctx.lineTo(sx, y);
     }
     ctx.strokeStyle = '#5d3b1e'; ctx.lineWidth = 7; ctx.stroke();
+    // Textura de tierra: capas, piedras, surcos y hierba (determinista, ligera)
+    const hash = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+    for (let i = Math.floor(camX / 46); i < (camX + W) / 46 + 1; i++) {
+      const wx = i * 46 + hash(i) * 30, sx = wx - camX, sy = groundY(wx) - camY;
+      ctx.fillStyle = 'rgba(70,42,20,.55)'; ctx.beginPath(); ctx.ellipse(sx, sy + 18 + hash(i+9) * 58, 7 + hash(i+3) * 10, 3 + hash(i+4) * 4, hash(i+5), 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,214,160,.35)'; ctx.beginPath(); ctx.ellipse(sx + 14, sy + 12 + hash(i+7) * 42, 4 + hash(i+8) * 6, 2.5, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#3f8f3a'; ctx.lineWidth = 2; ctx.beginPath();
+      for (let g = -2; g <= 2; g++) { ctx.moveTo(sx + g * 3, sy + 2); ctx.lineTo(sx + g * 4, sy - 7 - hash(i+g) * 7); }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(60,35,16,.65)'; ctx.lineWidth = 5; ctx.beginPath();
+    for (let sx = 0; sx <= W; sx += 8) { const y = groundY(camX + sx) - camY + 7; sx === 0 ? ctx.moveTo(sx, y) : ctx.lineTo(sx, y); } ctx.stroke();
     // Banderas cada 100 m
     ctx.font = '24px system-ui';
     for (let m = 0; m < 100000; m += 100) {
@@ -205,26 +243,56 @@
   }
   function drawBike(x, y) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(bike.angle);
-    ctx.lineWidth = 6; ctx.lineCap = 'round';
-    // Ruedas
-    for (const wx of [-26, 26]) {
-      ctx.beginPath(); ctx.arc(wx, -14, 14, 0, 7);
-      ctx.fillStyle = '#1b1b1b'; ctx.fill();
-      ctx.strokeStyle = '#ddd'; ctx.lineWidth = 3; ctx.stroke();
+    const leanPose = bike.grounded ? 0 : Math.max(-1, Math.min(1, bike.spin / 5));
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // Ruedas con tacos, radios y buje
+    for (const wx of [-27, 27]) {
+      ctx.beginPath(); ctx.arc(wx, -14, 15, 0, 7); ctx.fillStyle = '#151515'; ctx.fill();
+      ctx.strokeStyle = '#050505'; ctx.lineWidth = 4;
+      for (let a = 0; a < Math.PI * 2; a += Math.PI / 7) { ctx.beginPath(); ctx.moveTo(wx + Math.cos(a) * 12, -14 + Math.sin(a) * 12); ctx.lineTo(wx + Math.cos(a) * 16, -14 + Math.sin(a) * 16); ctx.stroke(); }
+      ctx.strokeStyle = '#cfd8dc'; ctx.lineWidth = 1.6;
+      for (let a = 0; a < Math.PI * 2; a += Math.PI / 5) { ctx.beginPath(); ctx.moveTo(wx, -14); ctx.lineTo(wx + Math.cos(a + bike.x * 0.02) * 11, -14 + Math.sin(a + bike.x * 0.02) * 11); ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(wx, -14, 11, 0, 7); ctx.strokeStyle = '#90a4ae'; ctx.lineWidth = 2.5; ctx.stroke();
       ctx.beginPath(); ctx.arc(wx, -14, 4, 0, 7); ctx.fillStyle = '#ffd23f'; ctx.fill();
     }
-    // Chasis
-    ctx.strokeStyle = '#d92323'; ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.moveTo(-26, -14); ctx.lineTo(-4, -34); ctx.lineTo(16, -38); ctx.lineTo(26, -14); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-4, -34); ctx.lineTo(2, -16); ctx.lineTo(26, -14); ctx.stroke();
-    ctx.fillStyle = '#111'; ctx.fillRect(-18, -42, 26, 7); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(0, -28, 10, 0, 7); ctx.fill(); ctx.fillStyle = '#111'; ctx.font = '900 13px system-ui'; ctx.fillText('1', -4, -23); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(26, -14, 18, Math.PI * 1.05, Math.PI * 1.75); ctx.stroke();
-    // Piloto
-    ctx.strokeStyle = '#123a8f'; ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.moveTo(-2, -40); ctx.lineTo(8, -62); ctx.stroke(); // torso
-    ctx.beginPath(); ctx.moveTo(8, -60); ctx.lineTo(20, -44); ctx.stroke(); // brazo
-    ctx.beginPath(); ctx.moveTo(-2, -40); ctx.lineTo(6, -24); ctx.stroke(); // pierna
-    ctx.beginPath(); ctx.arc(13, -70, 11, 0, 7); ctx.fillStyle = '#ffd23f'; ctx.fill(); // casco
-    ctx.fillStyle = '#123a8f'; ctx.fillRect(14, -74, 12, 5); // visera
+    // Suspensión, basculante, horquilla y escape
+    ctx.strokeStyle = '#37474f'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-27, -14); ctx.lineTo(-5, -31); ctx.moveTo(27, -14); ctx.lineTo(15, -43); ctx.stroke();
+    ctx.strokeStyle = '#ffb300'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-18, -22); ctx.lineTo(-8, -39); ctx.moveTo(22, -25); ctx.lineTo(16, -42); ctx.stroke();
+    ctx.strokeStyle = '#b0bec5'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(2, -20); ctx.lineTo(-22, -35); ctx.stroke();
+    ctx.fillStyle = '#78909c'; ctx.beginPath(); ctx.ellipse(-25, -37, 8, 4, -0.45, 0, 7); ctx.fill();
+    // Motor y chasis
+    ctx.fillStyle = '#263238'; ctx.beginPath(); ctx.roundRect(-9, -29, 20, 15, 4); ctx.fill();
+    ctx.strokeStyle = '#546e7a'; ctx.lineWidth = 2; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-6, -25 + i * 4); ctx.lineTo(8, -25 + i * 4); ctx.stroke(); }
+    ctx.strokeStyle = '#c62828'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-25, -15); ctx.lineTo(-6, -36); ctx.lineTo(14, -42); ctx.lineTo(25, -15); ctx.stroke();
+    // Plásticos, depósito, asiento y guardabarros con brillo
+    const plastic = ctx.createLinearGradient(-24, -48, 24, -28); plastic.addColorStop(0, '#ff7043'); plastic.addColorStop(.55, '#d92323'); plastic.addColorStop(1, '#8e1414');
+    ctx.fillStyle = plastic; ctx.beginPath(); ctx.moveTo(-24, -39); ctx.lineTo(-7, -45); ctx.lineTo(12, -46); ctx.lineTo(18, -37); ctx.lineTo(2, -33); ctx.lineTo(-16, -34); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(-18, -42); ctx.lineTo(8, -45); ctx.lineTo(13, -41); ctx.lineTo(-10, -39); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.roundRect(-22, -47, 29, 7, 3); ctx.fill();
+    ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(27, -14, 19, Math.PI * 1.02, Math.PI * 1.78); ctx.stroke();
+    ctx.strokeStyle = '#d92323'; ctx.beginPath(); ctx.arc(-27, -14, 19, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    // Dorsal
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(1, -35, 10, 0, 7); ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#111'; ctx.font = '900 13px system-ui'; ctx.fillText('1', -3.5, -30);
+    // Manillar
+    ctx.strokeStyle = '#111'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(15, -44); ctx.lineTo(21, -50); ctx.lineTo(27, -48); ctx.stroke();
+    // Piloto: postura reactiva, traje, protecciones, guantes y botas
+    const hipX = -4 - leanPose * 3, hipY = -45, shX = 7 + leanPose * 4, shY = -65;
+    ctx.strokeStyle = '#0d2f73'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(shX, shY); ctx.stroke();
+    ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(hipX + 2, hipY - 3); ctx.lineTo(shX + 2, shY + 3); ctx.stroke();
+    ctx.strokeStyle = '#123a8f'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(shX, shY + 2); ctx.lineTo(17, -55); ctx.lineTo(24, -49); ctx.stroke(); // brazo
+    ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(5, -34); ctx.lineTo(1, -20); ctx.stroke(); // pierna
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(6, -34, 5, 0, 7); ctx.fill(); // rodillera
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.roundRect(-5, -23, 15, 7, 3); ctx.fill(); // bota
+    ctx.beginPath(); ctx.arc(25, -49, 5, 0, 7); ctx.fillStyle = '#d92323'; ctx.fill(); // guante
+    // Casco con visera, gafas y mentonera
+    const hx = shX + 6, hy = shY - 9;
+    const helmet = ctx.createLinearGradient(hx - 12, hy - 12, hx + 14, hy + 10); helmet.addColorStop(0, '#fff176'); helmet.addColorStop(.6, '#ffd23f'); helmet.addColorStop(1, '#f39c12');
+    ctx.beginPath(); ctx.arc(hx, hy, 12, 0, 7); ctx.fillStyle = helmet; ctx.fill();
+    ctx.fillStyle = '#123a8f'; ctx.beginPath(); ctx.moveTo(hx + 2, hy - 8); ctx.lineTo(hx + 18, hy - 5); ctx.lineTo(hx + 17, hy - 1); ctx.lineTo(hx + 3, hy - 2); ctx.closePath(); ctx.fill(); // visera
+    ctx.fillStyle = '#102a43'; ctx.beginPath(); ctx.roundRect(hx + 3, hy - 3, 12, 6, 3); ctx.fill(); // gafas
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(hx + 6, hy - 2, 4, 2);
+    ctx.fillStyle = '#d92323'; ctx.beginPath(); ctx.roundRect(hx + 2, hy + 4, 13, 6, 3); ctx.fill(); // mentonera
     ctx.restore();
   }
   function bind(id, key) {
@@ -244,7 +312,7 @@
   addEventListener('keyup', e => { if (keyMap[e.key]) keys[keyMap[e.key]] = false; });
   document.getElementById('sound').textContent = soundOn ? '🔊 Sonido' : '🔇 Silencio';
   document.getElementById('sound').addEventListener('click', () => localStorage.setItem('motocross_sound', soundOn ? '1' : '0'));
-  function startGame() { reset(); playing = true; document.getElementById('menu').classList.add('hidden'); startEngine(); if (audio) audio.resume(); document.getElementById('msg').textContent = '🏍️ Toca GAS para salir'; }
+  function startGame() { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); reset(); playing = true; document.getElementById('menu').classList.add('hidden'); startEngine(); if (audio) audio.resume(); document.getElementById('msg').textContent = '🏍️ Toca GAS para salir'; }
   document.getElementById('play').addEventListener('click', startGame);
   function togglePause() { if (!playing) return; paused = !paused; document.getElementById('pause').textContent = paused ? '▶ Seguir' : '⏸ Pausa'; document.getElementById('msg').textContent = paused ? '⏸ Pausa' : ''; }
   document.getElementById('pause').addEventListener('click', togglePause);
