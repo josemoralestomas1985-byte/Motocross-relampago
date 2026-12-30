@@ -13,13 +13,15 @@
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body { font-family: system-ui, Arial, sans-serif; background: #87b7e8; overflow: hidden; touch-action: none; user-select: none; }
   #game { display: block; width: 100vw; height: 100dvh; }
-  #hud { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; padding: 12px 16px; color: #fff; font-weight: 800; text-shadow: 0 2px 6px rgba(0,0,0,.45); pointer-events: none; font-size: 17px; }
-  #msg { position: fixed; top: 18%; left: 0; right: 0; text-align: center; color: #fff; font-size: 30px; font-weight: 900; text-shadow: 0 3px 10px rgba(0,0,0,.5); pointer-events: none; }
+  #hud { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; z-index: 4; }
+  #hud span { background: rgba(8,20,45,.62); border: 2px solid rgba(255,255,255,.55); border-radius: 999px; padding: 8px 14px; color: #fff; font-weight: 900; font-size: clamp(15px,4vw,20px); text-shadow: 0 2px 5px rgba(0,0,0,.5); }
+  #msg { position: fixed; top: 15%; left: 6%; right: 6%; text-align: center; color: #fff; font-size: clamp(24px,6vw,40px); font-weight: 900; text-shadow: 0 3px 10px rgba(0,0,0,.55); pointer-events: none; z-index: 4; }
   .controls { position: fixed; bottom: 14px; display: flex; gap: 12px; }
   #leftControls { left: 14px; } #rightControls { right: 14px; }
-  .btn { width: 78px; height: 78px; border-radius: 50%; border: 3px solid rgba(255,255,255,.8); background: rgba(16,19,26,.55); color: #fff; font-size: 15px; font-weight: 900; touch-action: none; }
-  .btn:active, .btn.on { background: rgba(255,210,63,.85); color: #111; }
-  #restart, #sound, #pause { position: fixed; top: 52px; border: none; border-radius: 999px; padding: 9px 16px; font-weight: 800; background: rgba(16,19,26,.55); color: #fff; }
+  .btn { width: clamp(84px,22vw,112px); height: clamp(84px,22vw,112px); border-radius: 50%; border: 4px solid rgba(255,255,255,.9); background: rgba(8,20,45,.58); color: #fff; font-size: clamp(15px,4vw,19px); line-height: 1.15; font-weight: 900; touch-action: none; box-shadow: 0 8px 22px rgba(0,0,0,.35); backdrop-filter: blur(2px); }
+  #gas { background: rgba(217,35,35,.72); } #brake { background: rgba(18,58,143,.72); }
+  .btn:active, .btn.on { background: rgba(255,210,63,.95); color: #111; transform: scale(.94); }
+  #restart, #sound, #pause { position: fixed; top: 58px; z-index: 4; border: none; border-radius: 999px; padding: 9px 16px; font-weight: 800; background: rgba(16,19,26,.55); color: #fff; }
   #restart { right: 14px; } #sound { left: 14px; } #pause { left: 50%; transform: translateX(-50%); }
   #menu { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: rgba(8,20,45,.45); color: #fff; text-align: center; padding: 20px; z-index: 5; }
   #menu h1 { font-size: clamp(34px,9vw,64px); text-shadow: 0 4px 14px rgba(0,0,0,.55); }
@@ -107,7 +109,7 @@
       const slope = groundAngle(bike.x);
       if (bike.grounded) {
         // En el suelo: gas empuja siguiendo la pendiente, la gravedad tira cuesta abajo.
-        if (keys.gas) { started = true; bike.vx += Math.cos(slope) * 520 * dt; bike.vy += Math.sin(slope) * 520 * dt; }
+        if (keys.gas) { started = true; bike.vx += Math.cos(slope) * 640 * dt; bike.vy += Math.sin(slope) * 640 * dt; }
         if (keys.brake) { bike.vx *= Math.pow(0.12, dt); bike.vy *= Math.pow(0.12, dt); }
         bike.vx += -Math.sin(slope) * Math.cos(slope) * 420 * dt;
         bike.vy += -Math.sin(slope) * Math.sin(slope) * 420 * dt;
@@ -123,9 +125,9 @@
         }
       } else {
         // En el aire: gravedad e inclinación con los botones.
-        bike.vy += 600 * dt;
-        if (keys.back) bike.spin -= 5.2 * dt;
-        if (keys.fwd) bike.spin += 5.2 * dt;
+        bike.vy += 540 * dt;
+        if (keys.back) bike.spin -= 6.0 * dt;
+        if (keys.fwd) bike.spin += 6.0 * dt;
         if (keys.gas) bike.spin -= 1.6 * dt;   // el gas levanta la rueda delantera
         if (keys.brake) bike.spin += 1.6 * dt; // el freno baja el morro
         bike.angle += bike.spin * dt;
@@ -142,7 +144,7 @@
             if (flips > 0) {
               points += flips * 500;
               document.getElementById('msg').textContent = (bike.airRotation < 0 ? '🤸 ¡Backflip! +' : '🤸 ¡Frontflip! +') + (flips * 500);
-            } else if (started) document.getElementById('msg').textContent = '';
+            } else if (started) document.getElementById('msg').textContent = Math.abs(diff) < 0.25 ? '✅ ¡Aterrizaje perfecto!' : '👍 ¡Buen aterrizaje!';
             bike.grounded = true; bike.angle = groundAngle(bike.x); bike.spin = 0; spawnDust(10, 130);
             bike.vy = Math.sin(bike.angle) * Math.abs(bike.vx);
           }
@@ -164,6 +166,8 @@
     sky.addColorStop(0, '#6db3f2'); sky.addColorStop(1, '#dff2ff');
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#fff8c9'; ctx.beginPath(); ctx.arc(W - 80, 80, 38, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    for (let i = 0; i < 7; i++) { const cx = ((i * 260 - camX * 0.12) % (W + 260) + W + 260) % (W + 260) - 130, cy = 55 + (i % 3) * 42; ctx.beginPath(); ctx.ellipse(cx, cy, 58, 20, 0, 0, 7); ctx.ellipse(cx + 38, cy + 4, 42, 16, 0, 0, 7); ctx.fill(); }
     // Montañas lejanas
     ctx.fillStyle = 'rgba(90,130,170,.55)';
     ctx.beginPath(); ctx.moveTo(0, H);
@@ -172,11 +176,14 @@
       ctx.lineTo(sx, H * 0.62 + Math.sin(wx * 0.004) * 55 + Math.sin(wx * 0.013) * 22);
     }
     ctx.lineTo(W, H); ctx.fill();
+    for (let i = 0; i < 14; i++) { const tx = ((i * 190 - camX * 0.55) % (W + 220) + W + 220) % (W + 220) - 110, ty = H * 0.66 + Math.sin((camX * 0.55 + i * 190) * 0.004) * 28; ctx.fillStyle = '#5d3b1e'; ctx.fillRect(tx - 4, ty, 8, 34); ctx.fillStyle = '#2e7d32'; ctx.beginPath(); ctx.arc(tx, ty - 18, 27, 0, 7); ctx.arc(tx - 20, ty - 2, 19, 0, 7); ctx.arc(tx + 20, ty - 2, 19, 0, 7); ctx.fill(); }
     // Suelo del circuito
     ctx.beginPath(); ctx.moveTo(0, H);
     for (let sx = 0; sx <= W; sx += 8) ctx.lineTo(sx, groundY(camX + sx) - camY);
     ctx.lineTo(W, H); ctx.closePath();
-    ctx.fillStyle = '#8a5a33'; ctx.fill();
+    const dirt = ctx.createLinearGradient(0, H * 0.45, 0, H); dirt.addColorStop(0, '#a9713d'); dirt.addColorStop(1, '#5d3b1e'); ctx.fillStyle = dirt; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,220,170,.28)'; ctx.lineWidth = 3;
+    for (let off = 26; off <= 78; off += 26) { ctx.beginPath(); for (let sx = 0; sx <= W; sx += 14) { const y = groundY(camX + sx) - camY + off; sx === 0 ? ctx.moveTo(sx, y) : ctx.lineTo(sx, y); } ctx.stroke(); }
     ctx.beginPath();
     for (let sx = 0; sx <= W; sx += 8) {
       const y = groundY(camX + sx) - camY;
@@ -210,7 +217,7 @@
     ctx.strokeStyle = '#d92323'; ctx.lineWidth = 7;
     ctx.beginPath(); ctx.moveTo(-26, -14); ctx.lineTo(-4, -34); ctx.lineTo(16, -38); ctx.lineTo(26, -14); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-4, -34); ctx.lineTo(2, -16); ctx.lineTo(26, -14); ctx.stroke();
-    ctx.fillStyle = '#111'; ctx.fillRect(-18, -42, 26, 7); // asiento
+    ctx.fillStyle = '#111'; ctx.fillRect(-18, -42, 26, 7); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(0, -28, 10, 0, 7); ctx.fill(); ctx.fillStyle = '#111'; ctx.font = '900 13px system-ui'; ctx.fillText('1', -4, -23); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(26, -14, 18, Math.PI * 1.05, Math.PI * 1.75); ctx.stroke();
     // Piloto
     ctx.strokeStyle = '#123a8f'; ctx.lineWidth = 8;
     ctx.beginPath(); ctx.moveTo(-2, -40); ctx.lineTo(8, -62); ctx.stroke(); // torso
