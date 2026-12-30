@@ -11,38 +11,43 @@
 <link rel="apple-touch-icon" href="motocross-192.png">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  body { font-family: system-ui, Arial, sans-serif; background: #87b7e8; overflow: hidden; touch-action: none; user-select: none; }
-  #game { display: block; width: 100vw; height: 100dvh; }
-  #hud { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; z-index: 4; }
-  #hud span { background: rgba(8,20,45,.62); border: 2px solid rgba(255,255,255,.55); border-radius: 999px; padding: 8px 14px; color: #fff; font-weight: 900; font-size: clamp(15px,4vw,20px); text-shadow: 0 2px 5px rgba(0,0,0,.5); }
-  #msg { position: fixed; top: 15%; left: 6%; right: 6%; text-align: center; color: #fff; font-size: clamp(24px,6vw,40px); font-weight: 900; text-shadow: 0 3px 10px rgba(0,0,0,.55); pointer-events: none; z-index: 4; }
-  .controls { position: fixed; bottom: 14px; display: flex; gap: 12px; }
-  #leftControls { left: 14px; } #rightControls { right: 14px; }
-  .btn { width: clamp(84px,22vw,112px); height: clamp(84px,22vw,112px); border-radius: 50%; border: 4px solid rgba(255,255,255,.9); background: rgba(8,20,45,.58); color: #fff; font-size: clamp(15px,4vw,19px); line-height: 1.15; font-weight: 900; touch-action: none; box-shadow: 0 8px 22px rgba(0,0,0,.35); backdrop-filter: blur(2px); }
-  #gas { background: rgba(217,35,35,.72); } #brake { background: rgba(18,58,143,.72); }
-  .btn:active, .btn.on { background: rgba(255,210,63,.95); color: #111; transform: scale(.94); }
-  #restart, #sound, #pause { position: fixed; top: 58px; z-index: 4; border: none; border-radius: 999px; padding: 9px 16px; font-weight: 800; background: rgba(16,19,26,.55); color: #fff; }
-  #restart { right: 14px; } #sound { left: 14px; } #pause { left: 50%; transform: translateX(-50%); }
-  #menu { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: rgba(8,20,45,.45); color: #fff; text-align: center; padding: 20px; z-index: 5; }
-  #menu h1 { font-size: clamp(34px,9vw,64px); text-shadow: 0 4px 14px rgba(0,0,0,.55); }
-  #menu p { font-weight: 700; text-shadow: 0 2px 8px rgba(0,0,0,.6); max-width: 520px; }
-  .bigbtn { border: 0; border-radius: 999px; padding: 16px 34px; font-size: 22px; font-weight: 900; background: #ffd23f; color: #111; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
-  .smallbtn { border: 2px solid rgba(255,255,255,.85); border-radius: 999px; padding: 11px 22px; font-size: 16px; font-weight: 800; background: rgba(16,19,26,.55); color: #fff; }
-  #menu.hidden { display: none; }
-  #rotate { position: fixed; inset: 0; z-index: 20; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 28px; text-align: center; color: #fff; background: linear-gradient(160deg,#123a8f,#0a1f4d); }
-  #rotate .phone { font-size: 64px; animation: tilt 1.2s ease-in-out infinite alternate; }
-  #rotate h2 { font-size: clamp(28px,8vw,42px); } #rotate p { font-weight: 700; max-width: 420px; }
-  @keyframes tilt { from { transform: rotate(-18deg); } to { transform: rotate(72deg); } }
-  @media (orientation: portrait) { #rotate { display: flex; } }
-  @media (orientation: landscape) {
-    #hud { top: 8px; left: 12px; right: 12px; } #hud span { padding: 6px 13px; font-size: clamp(14px,3.2vh,19px); }
-    #msg { top: 13%; font-size: clamp(22px,6vh,38px); }
-    .controls { bottom: max(10px, env(safe-area-inset-bottom)); gap: 10px; }
-    #leftControls { left: max(12px, env(safe-area-inset-left)); } #rightControls { right: max(12px, env(safe-area-inset-right)); }
-    .btn { width: clamp(72px,21vh,104px); height: clamp(72px,21vh,104px); font-size: clamp(13px,3.4vh,18px); }
-    #restart, #sound, #pause { top: 50px; padding: 7px 13px; font-size: 14px; }
-    #menu { gap: 9px; padding: 12px 20px; } #menu h1 { font-size: clamp(32px,9vh,58px); } .bigbtn { padding: 12px 32px; }
-  }
+  :root { --ink:#fff; --panel:rgba(7,18,38,.58); --line:rgba(255,255,255,.42); --yellow:#ffd23f; }
+  body { font-family: system-ui, Arial, sans-serif; background:#87b7e8; overflow:hidden; touch-action:none; user-select:none; }
+  #game { display:block; width:100vw; height:100dvh; }
+  /* HUD superior minimalista, centrado y sin tapar la pista */
+  #hud { position:fixed; top:max(7px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); display:flex; gap:6px; pointer-events:none; z-index:4; }
+  #hud span { background:rgba(7,18,38,.48); border:1px solid var(--line); border-radius:999px; padding:5px 11px; color:var(--ink); font-weight:900; font-size:clamp(13px,3vh,17px); line-height:1; text-shadow:0 1px 4px rgba(0,0,0,.55); backdrop-filter:blur(5px); white-space:nowrap; }
+  #msg { position:fixed; top:15%; left:50%; transform:translateX(-50%); max-width:72vw; text-align:center; color:#fff; background:rgba(7,18,38,.42); border:1px solid rgba(255,255,255,.28); border-radius:999px; padding:6px 16px; font-size:clamp(16px,4.2vh,26px); font-weight:900; text-shadow:0 2px 7px rgba(0,0,0,.55); pointer-events:none; z-index:4; backdrop-filter:blur(5px); }
+  #msg:empty { display:none; }
+  /* Botones algo más pequeños, semitransparentes y pegados a esquinas */
+  .controls { position:fixed; bottom:max(9px,env(safe-area-inset-bottom)); display:flex; gap:8px; z-index:4; }
+  #leftControls { left:max(10px,env(safe-area-inset-left)); } #rightControls { right:max(10px,env(safe-area-inset-right)); }
+  .btn { width:clamp(60px,17vh,82px); height:clamp(60px,17vh,82px); border-radius:50%; border:2px solid rgba(255,255,255,.72); background:rgba(7,18,38,.42); color:#fff; font-size:clamp(11px,2.7vh,14px); line-height:1.05; font-weight:900; letter-spacing:.02em; touch-action:none; box-shadow:0 5px 16px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.35); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+  .btn .ico { font-size:clamp(19px,5vh,27px); line-height:1; filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+  #gas { background:rgba(217,35,35,.52); } #brake { background:rgba(18,58,143,.52); }
+  .btn:active, .btn.on { background:rgba(255,210,63,.88); color:#111; transform:scale(.93); }
+  .iconbtn { position:fixed; top:max(7px,env(safe-area-inset-top)); z-index:4; width:40px; height:40px; border:1px solid var(--line); border-radius:50%; background:rgba(7,18,38,.48); color:#fff; font-size:18px; font-weight:900; backdrop-filter:blur(5px); }
+  #sound { left:max(10px,env(safe-area-inset-left)); } #restart { right:max(10px,env(safe-area-inset-right)); } #pause { right:calc(max(10px,env(safe-area-inset-right)) + 48px); }
+  /* Menú / fin: tarjeta cristal centrada, pista visible alrededor */
+  #menu, #pauseMenu { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:14px; z-index:5; background:linear-gradient(180deg,rgba(7,18,38,.18),rgba(7,18,38,.38)); }
+  .card { width:min(620px,92vw); max-height:94dvh; overflow:auto; text-align:center; color:#fff; background:rgba(7,18,38,.62); border:1px solid rgba(255,255,255,.38); border-radius:24px; padding:clamp(14px,3.5vh,26px) clamp(16px,4vw,34px); box-shadow:0 18px 50px rgba(0,0,0,.38); backdrop-filter:blur(9px); }
+  .card h1 { font-size:clamp(30px,8vh,54px); line-height:1.02; text-shadow:0 4px 14px rgba(0,0,0,.55); }
+  .card h2 { font-size:clamp(28px,7vh,44px); }
+  .record { display:inline-block; margin:10px 0 4px; background:rgba(255,210,63,.18); border:1px solid rgba(255,210,63,.65); color:#ffe58a; border-radius:999px; padding:6px 16px; font-weight:900; }
+  .tutorial { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:14px 0; }
+  .tutorial div { background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.20); border-radius:16px; padding:9px 6px; font-size:clamp(12px,2.8vh,15px); font-weight:800; line-height:1.25; }
+  .tutorial b { display:block; font-size:clamp(18px,4.5vh,25px); margin-bottom:3px; }
+  .actions { display:flex; flex-wrap:wrap; gap:9px; justify-content:center; align-items:center; margin-top:8px; }
+  .bigbtn { border:0; border-radius:999px; padding:13px 38px; font-size:clamp(19px,4.8vh,24px); font-weight:950; background:var(--yellow); color:#111; box-shadow:0 7px 20px rgba(0,0,0,.35); }
+  .smallbtn { border:1.5px solid rgba(255,255,255,.75); border-radius:999px; padding:10px 18px; font-size:15px; font-weight:850; background:rgba(255,255,255,.12); color:#fff; }
+  .author { margin-top:11px; font-size:13px; opacity:.88; font-weight:700; }
+  #menu.hidden, #pauseMenu.hidden { display:none; }
+  #rotate { position:fixed; inset:0; z-index:20; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:28px; text-align:center; color:#fff; background:linear-gradient(160deg,#123a8f,#0a1f4d); }
+  #rotate .phone { font-size:64px; animation:tilt 1.2s ease-in-out infinite alternate; }
+  #rotate h2 { font-size:clamp(28px,8vw,42px); } #rotate p { font-weight:700; max-width:420px; }
+  @keyframes tilt { from { transform:rotate(-18deg); } to { transform:rotate(72deg); } }
+  @media (orientation:portrait) { #rotate { display:flex; } }
+  @media (max-height:430px) { .tutorial { margin:9px 0; } .tutorial div { padding:6px 4px; } .author { display:none; } }
 </style>
 </head>
 <body>
@@ -50,19 +55,34 @@
 <div id="hud"><span>🏁 <span id="dist">0</span> m</span><span>⭐ <span id="points">0</span></span><span>🏆 <span id="best">0</span> m</span></div>
 <div id="rotate"><div class="phone">📱</div><h2>Gira el móvil</h2><p>Motocross Relámpago se juega en horizontal para ver mejor la pista y hacer acrobacias.</p></div>
 <div id="msg">🏍️ Toca GAS para salir</div>
-<button id="sound">🔊 Sonido</button>
-<button id="pause">⏸ Pausa</button>
-<button id="restart">↻ Reiniciar</button>
-<div id="menu">
-  <h1>🏍️ Motocross Relámpago</h1>
-  <p>🏆 Récord: <span id="menuBest">0</span> m</p>
-  <p>En 5 segundos: 🔥 GAS para avanzar · 🛑 FRENO para bajar el morro · ◀ ▶ gira fácil en el aire · aterriza bien y haz flips para sumar ⭐</p>
-  <button class="bigbtn" id="play">▶ JUGAR</button>
-  <button class="smallbtn" id="share">📣 Compartir mi récord</button>
-  <p>Creado por Jose Antonio Morales Tomás</p>
-</div>
-<div class="controls" id="leftControls"><button class="btn" id="leanBack">◀<br>INCLINAR</button><button class="btn" id="leanFwd">INCLINAR<br>▶</button></div>
-<div class="controls" id="rightControls"><button class="btn" id="brake">🛑<br>FRENO</button><button class="btn" id="gas">🔥<br>GAS</button></div>
+<button class="iconbtn" id="sound" aria-label="Sonido">🔊</button>
+<button class="iconbtn" id="pause" aria-label="Pausa">⏸</button>
+<button class="iconbtn" id="restart" aria-label="Reiniciar">↻</button>
+<div id="menu"><div class="card">
+  <h1 id="menuTitle">🏍️ Motocross Relámpago</h1>
+  <div class="record">🏆 Récord: <span id="menuBest">0</span> m</div>
+  <div class="tutorial">
+    <div><b>🔥 GAS</b>Avanza y levanta la rueda</div>
+    <div><b>◀ ▶ INCLINAR</b>Gira fácil en el aire</div>
+    <div><b>🛑 FRENO</b>Baja el morro y aterriza</div>
+  </div>
+  <div class="actions">
+    <button class="bigbtn" id="play">▶ JUGAR</button>
+    <button class="smallbtn" id="share">📣 Compartir récord</button>
+    <button class="smallbtn" id="menuSound">🔊 Sonido</button>
+  </div>
+  <p class="author">Creado por Jose Antonio Morales Tomás</p>
+</div></div>
+<div id="pauseMenu" class="hidden"><div class="card">
+  <h2>⏸ Pausa</h2>
+  <div class="record">🏁 <span id="pauseDist">0</span> m · ⭐ <span id="pausePoints">0</span></div>
+  <div class="actions">
+    <button class="bigbtn" id="resume">▶ SEGUIR</button>
+    <button class="smallbtn" id="pauseRestart">↻ Reiniciar</button>
+  </div>
+</div></div>
+<div class="controls" id="leftControls"><button class="btn" id="leanBack" aria-label="Inclinar atrás"><span class="ico">◀</span>INCLINAR</button><button class="btn" id="leanFwd" aria-label="Inclinar adelante"><span class="ico">▶</span>INCLINAR</button></div>
+<div class="controls" id="rightControls"><button class="btn" id="brake" aria-label="Freno"><span class="ico">🛑</span>FRENO</button><button class="btn" id="gas" aria-label="Gas"><span class="ico">🔥</span>GAS</button></div>
 <script>
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
@@ -101,7 +121,7 @@
     bike.x = 80; bike.y = groundY(80); bike.vx = 0; bike.vy = 0;
     bike.angle = groundAngle(80); bike.spin = 0; bike.grounded = true;
     bike.airRotation = 0; bike.lastAngle = bike.angle;
-    points = 0; crashed = false; started = false; paused = false; dust.length = 0; document.getElementById('menuBest').textContent = best; document.getElementById('pause').textContent = '⏸ Pausa';
+    points = 0; crashed = false; started = false; paused = false; dust.length = 0; document.getElementById('menuBest').textContent = best; document.getElementById('pauseMenu').classList.add('hidden'); document.getElementById('menuTitle').textContent = '🏍️ Motocross Relámpago';
     document.getElementById('msg').textContent = '🏍️ Toca GAS para salir';
     updateHud();
   }
@@ -114,7 +134,7 @@
   function crash() {
     if (crashed) return;
     crashed = true;
-    document.getElementById('msg').textContent = '💥 ¡Caída! Récord ' + best + ' m · Reiniciar o compartir'; document.getElementById('menu').classList.remove('hidden'); document.getElementById('play').textContent = '↻ OTRA VEZ'; playing = false;
+    document.getElementById('msg').textContent = ''; document.getElementById('menuTitle').textContent = '💥 ¡Caída!'; document.getElementById('menu').classList.remove('hidden'); document.getElementById('play').textContent = '↻ OTRA VEZ'; playing = false;
     if (navigator.vibrate) navigator.vibrate(200);
   }
   let last = performance.now();
@@ -306,16 +326,20 @@
   }
   bind('gas', 'gas'); bind('brake', 'brake'); bind('leanBack', 'back'); bind('leanFwd', 'fwd');
   document.getElementById('restart').addEventListener('click', reset);
-  document.getElementById('sound').addEventListener('click', e => { soundOn = !soundOn; e.target.textContent = soundOn ? '🔊 Sonido' : '🔇 Silencio'; if (soundOn) startEngine(); });
+  function syncSound(){ document.getElementById('sound').textContent = soundOn ? '🔊' : '🔇'; document.getElementById('menuSound').textContent = soundOn ? '🔊 Sonido' : '🔇 Silencio'; localStorage.setItem('motocross_sound', soundOn ? '1' : '0'); }
+  function toggleSound(){ soundOn = !soundOn; syncSound(); if (soundOn) startEngine(); }
+  document.getElementById('sound').addEventListener('click', toggleSound);
+  document.getElementById('menuSound').addEventListener('click', toggleSound);
   const keyMap = { ArrowRight: 'gas', ArrowUp: 'gas', ArrowLeft: 'brake', ArrowDown: 'brake', a: 'back', d: 'fwd' };
   addEventListener('keydown', e => { if (keyMap[e.key]) keys[keyMap[e.key]] = true; if (e.key === 'r') reset(); });
   addEventListener('keyup', e => { if (keyMap[e.key]) keys[keyMap[e.key]] = false; });
-  document.getElementById('sound').textContent = soundOn ? '🔊 Sonido' : '🔇 Silencio';
-  document.getElementById('sound').addEventListener('click', () => localStorage.setItem('motocross_sound', soundOn ? '1' : '0'));
-  function startGame() { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); reset(); playing = true; document.getElementById('menu').classList.add('hidden'); startEngine(); if (audio) audio.resume(); document.getElementById('msg').textContent = '🏍️ Toca GAS para salir'; }
+  syncSound();
+  function startGame() { document.getElementById('play').textContent = '▶ JUGAR'; if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); reset(); playing = true; document.getElementById('menu').classList.add('hidden'); startEngine(); if (audio) audio.resume(); document.getElementById('msg').textContent = '🏍️ Toca GAS para salir'; }
   document.getElementById('play').addEventListener('click', startGame);
-  function togglePause() { if (!playing) return; paused = !paused; document.getElementById('pause').textContent = paused ? '▶ Seguir' : '⏸ Pausa'; document.getElementById('msg').textContent = paused ? '⏸ Pausa' : ''; }
+  function togglePause() { if (!playing) return; paused = !paused; document.getElementById('pauseDist').textContent = document.getElementById('dist').textContent; document.getElementById('pausePoints').textContent = Math.floor(points); document.getElementById('pauseMenu').classList.toggle('hidden', !paused); document.getElementById('msg').textContent = ''; }
   document.getElementById('pause').addEventListener('click', togglePause);
+  document.getElementById('resume').addEventListener('click', togglePause);
+  document.getElementById('pauseRestart').addEventListener('click', () => { document.getElementById('pauseMenu').classList.add('hidden'); startGame(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !paused) togglePause(); });
   async function shareRecord() {
     const text = '🏍️ Mi récord en Motocross Relámpago es ' + best + ' m. ¿Puedes superarlo? https://josemoralestomas1985-byte.github.io/Motocross-relampago/';
