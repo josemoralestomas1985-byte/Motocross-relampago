@@ -1,0 +1,16 @@
+{
+  "name": "Motocross Relámpago",
+  "short_name": "Motocross",
+  "description": "Salta, haz flips y bate tu récord. Juego de Jose Antonio Morales Tomás.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#87b7e8",
+  "theme_color": "#123a8f",
+  "icons": [
+    { "src": "motocross-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "motocross-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
