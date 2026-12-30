@@ -16,6 +16,7 @@
   #game { display:block; width:100vw; height:100dvh; }
   /* HUD superior minimalista, centrado y sin tapar la pista */
   #hud { position:fixed; top:max(7px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); display:flex; gap:6px; pointer-events:none; z-index:4; }
+  #hud { flex-wrap:wrap; justify-content:center; max-width:78vw; }
   #hud span { background:rgba(7,18,38,.48); border:1px solid var(--line); border-radius:999px; padding:5px 11px; color:var(--ink); font-weight:900; font-size:clamp(13px,3vh,17px); line-height:1; text-shadow:0 1px 4px rgba(0,0,0,.55); backdrop-filter:blur(5px); white-space:nowrap; }
   #msg { position:fixed; top:15%; left:50%; transform:translateX(-50%); max-width:72vw; text-align:center; color:#fff; background:rgba(7,18,38,.42); border:1px solid rgba(255,255,255,.28); border-radius:999px; padding:6px 16px; font-size:clamp(16px,4.2vh,26px); font-weight:900; text-shadow:0 2px 7px rgba(0,0,0,.55); pointer-events:none; z-index:4; backdrop-filter:blur(5px); }
   #msg:empty { display:none; }
@@ -40,6 +41,12 @@
   .actions { display:flex; flex-wrap:wrap; gap:9px; justify-content:center; align-items:center; margin-top:8px; }
   .bigbtn { border:0; border-radius:999px; padding:13px 38px; font-size:clamp(19px,4.8vh,24px); font-weight:950; background:var(--yellow); color:#111; box-shadow:0 7px 20px rgba(0,0,0,.35); }
   .smallbtn { border:1.5px solid rgba(255,255,255,.75); border-radius:999px; padding:10px 18px; font-size:15px; font-weight:850; background:rgba(255,255,255,.12); color:#fff; }
+  .profile { margin:8px auto 2px; max-width:560px; font-weight:850; font-size:clamp(12px,2.7vh,15px); line-height:1.35; }
+  .xpbar { height:10px; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.35); border-radius:999px; overflow:hidden; margin:6px auto; max-width:460px; }
+  .xpbar i { display:block; height:100%; width:0; background:linear-gradient(90deg,#ffd23f,#ff7043); transition:width .4s; }
+  .skins { display:flex; gap:7px; justify-content:center; margin:7px 0 2px; flex-wrap:wrap; }
+  .skin { width:34px; height:34px; border-radius:50%; border:2px solid rgba(255,255,255,.75); color:#fff; font-size:15px; font-weight:950; text-shadow:0 1px 3px #000; }
+  .skin.locked { filter:grayscale(1); opacity:.45; } .skin.sel { outline:3px solid #ffd23f; transform:scale(1.12); }
   .author { margin-top:11px; font-size:13px; opacity:.88; font-weight:700; }
   #menu.hidden, #pauseMenu.hidden { display:none; }
   #rotate { position:fixed; inset:0; z-index:20; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:28px; text-align:center; color:#fff; background:linear-gradient(160deg,#123a8f,#0a1f4d); }
@@ -52,7 +59,7 @@
 </head>
 <body>
 <canvas id="game"></canvas>
-<div id="hud"><span>🏁 <span id="dist">0</span> m</span><span>⭐ <span id="points">0</span></span><span>🏆 <span id="best">0</span> m</span></div>
+<div id="hud"><span>🏁 <span id="dist">0</span> m</span><span>⭐ <span id="points">0</span></span><span>🪙 <span id="coins">0</span></span><span id="comboPill">🔥 x1</span><span>🎯 <span id="missionHud">Misión</span></span><span>🏆 <span id="best">0</span> m</span></div>
 <div id="rotate"><div class="phone">📱</div><h2>Gira el móvil</h2><p>Motocross Relámpago se juega en horizontal para ver mejor la pista y hacer acrobacias.</p></div>
 <div id="msg">🏍️ Toca GAS para salir</div>
 <button class="iconbtn" id="sound" aria-label="Sonido">🔊</button>
@@ -61,6 +68,10 @@
 <div id="menu"><div class="card">
   <h1 id="menuTitle">🏍️ Motocross Relámpago</h1>
   <div class="record">🏆 Récord: <span id="menuBest">0</span> m</div>
+  <div class="profile" id="profileLine"></div>
+  <div class="xpbar"><i id="xpFill"></i></div>
+  <div class="profile" id="missionLine"></div>
+  <div class="skins" id="skins" aria-label="Colores de moto y piloto"></div>
   <div class="tutorial">
     <div><b>🔥 GAS</b>Avanza y levanta la rueda</div>
     <div><b>◀ ▶ INCLINAR</b>Gira fácil en el aire</div>
@@ -96,6 +107,49 @@
   let points = 0, crashed = false, started = false, playing = false, paused = false;
   let best = Number(localStorage.getItem('motocross_best') || 0);
   document.getElementById('best').textContent = best; document.getElementById('menuBest').textContent = best;
+  const SKINS = [
+    {name:'Roja clásica', level:1, light:'#ff7043', main:'#d92323', dark:'#8e1414', suit:'#123a8f', helmet:'#ffd23f'},
+    {name:'Verde pista', level:2, light:'#69f0ae', main:'#00a651', dark:'#006b35', suit:'#263238', helmet:'#ffffff'},
+    {name:'Morada neón', level:3, light:'#ea80fc', main:'#8e24aa', dark:'#4a148c', suit:'#111827', helmet:'#00e5ff'},
+    {name:'Negra y oro', level:4, light:'#ffe082', main:'#212121', dark:'#000000', suit:'#ffd23f', helmet:'#212121'},
+    {name:'Arcoíris', level:5, light:'#ff80ab', main:'#2979ff', dark:'#6a1b9a', suit:'#00bfa5', helmet:'#ff7043'}
+  ];
+  let profile = {xp:0,totalCoins:0,totalFlips:0,totalDistance:0,games:0,streak:0,lastPlay:'',missionTier:{distance:0,coins:0,flips:0},dailyDate:'',dailyProgress:0,dailyDone:false,skin:0};
+  try { profile = Object.assign(profile, JSON.parse(localStorage.getItem('motocross_profile_v6') || '{}')); } catch(e) {}
+  let combo = 1, comboTimer = 0, runCoins = 0, runFlips = 0, runPerfects = 0, maxCombo = 1, collected = new Set(), runFinalized = false;
+  const todayKey = () => new Date().toISOString().slice(0,10);
+  const dailyTypes = [{key:'distance',label:'llega a',target:700,unit:'m'},{key:'coins',label:'recoge',target:25,unit:' monedas'},{key:'flips',label:'haz',target:3,unit:' flips'}];
+  function dailyChallenge(){ const d=todayKey(); let h=0; for(const c of d) h=(h*31+c.charCodeAt(0))>>>0; return dailyTypes[h%dailyTypes.length]; }
+  if (profile.dailyDate !== todayKey()) { profile.dailyDate=todayKey(); profile.dailyProgress=0; profile.dailyDone=false; }
+  function levelInfo(){ let level=1, rest=profile.xp, need=100; while(rest>=need){ rest-=need; level++; need=100*level; } return {level,rest,need,pct:Math.round(rest/need*100)}; }
+  function saveProfile(){ localStorage.setItem('motocross_profile_v6', JSON.stringify(profile)); }
+  const MISSIONS = [
+    {key:'distance',icon:'🏁',label:'Distancia total',targets:[300,800,1500,3000,6000],unit:'m',get:()=>profile.totalDistance},
+    {key:'coins',icon:'🪙',label:'Monedas totales',targets:[15,40,90,180,350],unit:'',get:()=>profile.totalCoins},
+    {key:'flips',icon:'🤸',label:'Flips totales',targets:[1,3,7,15,30],unit:'',get:()=>profile.totalFlips}
+  ];
+  function activeMissions(){ return MISSIONS.map(m=>{ const tier=profile.missionTier[m.key]||0; return {...m,tier,target:m.targets[Math.min(tier,m.targets.length-1)],value:Math.floor(m.get()),done:tier>=m.targets.length}; }); }
+  function nextSkin(){ const lv=levelInfo().level; return SKINS.find(sk=>sk.level>lv); }
+  function renderProfile(){
+    const li=levelInfo(), daily=dailyChallenge(), ns=nextSkin();
+    document.getElementById('profileLine').innerHTML = '⭐ Nivel '+li.level+' · 🪙 '+profile.totalCoins+' · 🔥 Racha '+profile.streak+' día'+(profile.streak===1?'':'s')+' · XP '+li.rest+'/'+li.need+(ns?' · Próximo color: '+ns.name+' en nivel '+ns.level:' · Todos los colores desbloqueados');
+    document.getElementById('xpFill').style.width = li.pct+'%';
+    const ms=activeMissions();
+    document.getElementById('missionLine').innerHTML = ms.map(m=>m.icon+' '+m.label+': '+(m.done?'✅':Math.min(m.value,m.target)+'/'+m.target+m.unit)).join(' &nbsp;·&nbsp; ')+'<br>📅 Reto del día: '+daily.label+' '+daily.target+daily.unit+' — '+(profile.dailyDone?'✅ hecho':Math.floor(profile.dailyProgress)+'/'+daily.target);
+    const nearest=ms.filter(m=>!m.done).sort((a,b)=>(a.target-a.value)-(b.target-b.value))[0];
+    document.getElementById('missionHud').textContent = nearest ? nearest.icon+' '+Math.min(nearest.value,nearest.target)+'/'+nearest.target : '✅ Misiones';
+    const box=document.getElementById('skins'); box.innerHTML='';
+    SKINS.forEach((sk,i)=>{ const b=document.createElement('button'); b.className='skin'+(li.level<sk.level?' locked':'')+(profile.skin===i?' sel':''); b.style.background='linear-gradient(135deg,'+sk.light+','+sk.main+' 55%,'+sk.dark+')'; b.textContent=li.level<sk.level?'🔒':'🏍'; b.title=sk.name+(li.level<sk.level?' · Nivel '+sk.level:''); b.onclick=()=>{ if(li.level>=sk.level){ profile.skin=i; saveProfile(); renderProfile(); } else document.getElementById('msg').textContent='🔒 '+sk.name+' se desbloquea en nivel '+sk.level; }; box.appendChild(b); });
+  }
+  function addXp(n){ const before=levelInfo().level; profile.xp+=Math.max(0,Math.round(n)); const after=levelInfo().level; if(after>before){ const unlocked=SKINS.filter(sk=>sk.level>before&&sk.level<=after); document.getElementById('msg').textContent='🎉 ¡Nivel '+after+'!'+(unlocked.length?' Nuevo color: '+unlocked[0].name:''); if(navigator.vibrate)navigator.vibrate([60,40,90]); } }
+  function checkMissions(){
+    for(const m of activeMissions()){ if(!m.done && m.value>=m.target){ profile.missionTier[m.key]++; const reward=20+m.tier*15; profile.totalCoins+=reward; addXp(35+m.tier*15); document.getElementById('msg').textContent='🎯 ¡Misión cumplida! +'+reward+' 🪙'; } }
+    const daily=dailyChallenge();
+    if(!profile.dailyDone && profile.dailyProgress>=daily.target){ profile.dailyDone=true; profile.totalCoins+=50; addXp(60); document.getElementById('msg').textContent='📅 ¡Reto del día! +50 🪙'; }
+    saveProfile(); renderProfile();
+  }
+  function bumpCombo(amount){ combo=Math.min(5,combo+amount); maxCombo=Math.max(maxCombo,combo); comboTimer=6; }
+  renderProfile(); saveProfile();
   const keys = { gas: false, brake: false, back: false, fwd: false };
   const dust = []; let audio = null, osc = null, gain = null, soundOn = localStorage.getItem('motocross_sound') !== '0';
   function startEngine() {
@@ -121,20 +175,29 @@
     bike.x = 80; bike.y = groundY(80); bike.vx = 0; bike.vy = 0;
     bike.angle = groundAngle(80); bike.spin = 0; bike.grounded = true;
     bike.airRotation = 0; bike.lastAngle = bike.angle;
-    points = 0; crashed = false; started = false; paused = false; dust.length = 0; document.getElementById('menuBest').textContent = best; document.getElementById('pauseMenu').classList.add('hidden'); document.getElementById('menuTitle').textContent = '🏍️ Motocross Relámpago';
+    points = 0; crashed = false; started = false; paused = false; dust.length = 0; combo=1; comboTimer=0; runCoins=0; runFlips=0; runPerfects=0; maxCombo=1; collected=new Set(); runFinalized=false; renderProfile(); document.getElementById('menuBest').textContent = best; document.getElementById('pauseMenu').classList.add('hidden'); document.getElementById('menuTitle').textContent = '🏍️ Motocross Relámpago';
     document.getElementById('msg').textContent = '🏍️ Toca GAS para salir';
     updateHud();
   }
   function updateHud() {
     const dist = Math.max(0, Math.floor((bike.x - 80) / 25));
     document.getElementById('dist').textContent = dist;
-    document.getElementById('points').textContent = points;
+    document.getElementById('points').textContent = Math.floor(points); document.getElementById('coins').textContent = runCoins; document.getElementById('comboPill').textContent = '🔥 x'+combo;
     if (dist > best) { best = dist; localStorage.setItem('motocross_best', best); document.getElementById('best').textContent = best; document.getElementById('menuBest').textContent = best; }
   }
   function crash() {
     if (crashed) return;
     crashed = true;
-    document.getElementById('msg').textContent = ''; document.getElementById('menuTitle').textContent = '💥 ¡Caída!'; document.getElementById('menu').classList.remove('hidden'); document.getElementById('play').textContent = '↻ OTRA VEZ'; playing = false;
+    if (!runFinalized) {
+      runFinalized = true;
+      const dist = Math.max(0, Math.floor((bike.x - 80) / 25));
+      profile.totalDistance += dist;
+      const xpGain = dist/8 + runCoins*2 + runFlips*30 + runPerfects*12 + points/120;
+      addXp(xpGain); checkMissions(); saveProfile(); renderProfile();
+      const li=levelInfo(), ns=nextSkin();
+      document.getElementById('profileLine').innerHTML += '<br>🏁 Partida: '+dist+' m · 🪙 '+runCoins+' · 🤸 '+runFlips+' flips · 🔥 combo x'+maxCombo+' · +'+Math.round(xpGain)+' XP'+(ns?'<br>🎁 Te faltan '+(li.need-li.rest)+' XP para '+ns.name:'');
+    }
+    document.getElementById('msg').textContent = ''; document.getElementById('menuTitle').textContent = '💥 ¡Caída!'; document.getElementById('menu').classList.remove('hidden'); document.getElementById('play').textContent = '↻ OTRA VEZ'; document.getElementById('play').style.transform='scale(1.08)'; playing = false;
     if (navigator.vibrate) navigator.vibrate(200);
   }
   let last = performance.now();
@@ -187,15 +250,23 @@
           if (Math.abs(diff) > 1.35) { crash(); }
           else {
             const flips = Math.floor(Math.abs(bike.airRotation) / (Math.PI * 2));
-            if (flips > 0) {
-              points += flips * 500;
-              document.getElementById('msg').textContent = (bike.airRotation < 0 ? '🤸 ¡Backflip! +' : '🤸 ¡Frontflip! +') + (flips * 500);
-            } else if (started) document.getElementById('msg').textContent = Math.abs(diff) < 0.38 ? '✅ ¡Aterrizaje perfecto!' : '👍 ¡Buen aterrizaje!';
+if (flips > 0) {
+              runFlips += flips; profile.totalFlips += flips; bumpCombo(flips);
+              const gain = flips * 500 * combo; points += gain;
+              if(dailyChallenge().key==='flips') profile.dailyProgress += flips;
+              document.getElementById('msg').textContent = (bike.airRotation < 0 ? '🤸 ¡Backflip! +' : '🤸 ¡Frontflip! +') + gain + ' · 🔥 x' + combo;
+              checkMissions();
+            } else if (started) {
+              if (Math.abs(diff) < 0.38) { runPerfects++; bumpCombo(1); points += 150*combo; document.getElementById('msg').textContent = '✅ ¡Aterrizaje perfecto! +'+(150*combo)+' · 🔥 x'+combo; }
+              else document.getElementById('msg').textContent = '👍 ¡Buen aterrizaje!';
+            }
             bike.grounded = true; bike.angle = groundAngle(bike.x); bike.spin = 0; spawnDust(10, 130);
             bike.vy = Math.sin(bike.angle) * Math.abs(bike.vx);
           }
         }
       }
+      if (comboTimer > 0) { comboTimer -= dt; if (comboTimer <= 0) combo = 1; }
+      collectCoins();
       if (bike.grounded && keys.gas && bike.vx > 60) spawnDust(2, 90);
       if (bike.x < 40) { bike.x = 40; bike.vx = Math.max(0, bike.vx); }
       points += Math.max(0, bike.vx) * dt * 0.02;
@@ -204,6 +275,29 @@
     for (let i = dust.length - 1; i >= 0; i--) { const d = dust[i]; d.x += d.vx * dt; d.y += d.vy * dt; d.vy -= 25 * dt; d.life -= dt * 1.4; d.size += dt * 16; if (d.life <= 0) dust.splice(i, 1); }
     engineSound(); draw();
     requestAnimationFrame(step);
+  }
+  function coinPositions() {
+    const list=[]; const startGroup=Math.max(0,Math.floor((bike.x-500)/650));
+    for(let g=startGroup; g<startGroup+5; g++){
+      const baseX=650+g*650;
+      for(let i=0;i<5;i++){ const x=baseX+i*46; list.push({id:g+'-'+i,x,y:groundY(x)-72-Math.sin(i/4*Math.PI)*58}); }
+    }
+    return list;
+  }
+  function collectCoins(){
+    for(const c of coinPositions()){
+      if(collected.has(c.id)) continue;
+      const dx=c.x-bike.x, dy=c.y-(bike.y-28);
+      if(dx*dx+dy*dy < 58*58){
+        collected.add(c.id); runCoins++; profile.totalCoins++; comboTimer=Math.max(comboTimer,3);
+        points += 25*combo;
+        if(dailyChallenge().key==='coins') profile.dailyProgress++;
+        document.getElementById('msg').textContent='🪙 +1 moneda · combo x'+combo;
+        checkMissions();
+      }
+    }
+    const distNow=Math.max(0,Math.floor((bike.x-80)/25));
+    if(dailyChallenge().key==='distance' && distNow>profile.dailyProgress){ profile.dailyProgress=distNow; if(profile.dailyProgress>=dailyChallenge().target) checkMissions(); }
   }
   function draw() {
     const camX = bike.x - W * 0.38;
@@ -258,6 +352,7 @@
       ctx.fillStyle = '#fff'; ctx.font = 'bold 13px system-ui';
       ctx.fillText(m + 'm', fx - 6, fy - 34); ctx.font = '24px system-ui';
     }
+    for (const c of coinPositions()) { if(collected.has(c.id)) continue; const cx=c.x-camX, cy=c.y-camY+Math.sin(performance.now()/280+c.x)*4; if(cx<-30||cx>W+30) continue; const squish=Math.abs(Math.cos(performance.now()/360+c.x)); ctx.save(); ctx.translate(cx,cy); ctx.scale(.35+.65*squish,1); ctx.beginPath(); ctx.arc(0,0,13,0,7); ctx.fillStyle='#ffd23f'; ctx.fill(); ctx.lineWidth=3; ctx.strokeStyle='#b8860b'; ctx.stroke(); ctx.fillStyle='#8a5a00'; ctx.font='900 15px system-ui'; ctx.textAlign='center'; ctx.fillText('★',0,5); ctx.restore(); }
     for (const d of dust) { ctx.beginPath(); ctx.arc(d.x - camX, d.y - camY, d.size, 0, 7); ctx.fillStyle = 'rgba(205,170,120,' + (d.life * 0.45) + ')'; ctx.fill(); }
     drawBike(bike.x - camX, bike.y - camY);
   }
@@ -283,14 +378,14 @@
     // Motor y chasis
     ctx.fillStyle = '#263238'; ctx.beginPath(); ctx.roundRect(-9, -29, 20, 15, 4); ctx.fill();
     ctx.strokeStyle = '#546e7a'; ctx.lineWidth = 2; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-6, -25 + i * 4); ctx.lineTo(8, -25 + i * 4); ctx.stroke(); }
-    ctx.strokeStyle = '#c62828'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-25, -15); ctx.lineTo(-6, -36); ctx.lineTo(14, -42); ctx.lineTo(25, -15); ctx.stroke();
+    ctx.strokeStyle = skin.main; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-25, -15); ctx.lineTo(-6, -36); ctx.lineTo(14, -42); ctx.lineTo(25, -15); ctx.stroke();
     // Plásticos, depósito, asiento y guardabarros con brillo
-    const plastic = ctx.createLinearGradient(-24, -48, 24, -28); plastic.addColorStop(0, '#ff7043'); plastic.addColorStop(.55, '#d92323'); plastic.addColorStop(1, '#8e1414');
+    const skin = SKINS[profile.skin] || SKINS[0]; const plastic = ctx.createLinearGradient(-24, -48, 24, -28); plastic.addColorStop(0, skin.light); plastic.addColorStop(.55, skin.main); plastic.addColorStop(1, skin.dark);
     ctx.fillStyle = plastic; ctx.beginPath(); ctx.moveTo(-24, -39); ctx.lineTo(-7, -45); ctx.lineTo(12, -46); ctx.lineTo(18, -37); ctx.lineTo(2, -33); ctx.lineTo(-16, -34); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(-18, -42); ctx.lineTo(8, -45); ctx.lineTo(13, -41); ctx.lineTo(-10, -39); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#111'; ctx.beginPath(); ctx.roundRect(-22, -47, 29, 7, 3); ctx.fill();
     ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(27, -14, 19, Math.PI * 1.02, Math.PI * 1.78); ctx.stroke();
-    ctx.strokeStyle = '#d92323'; ctx.beginPath(); ctx.arc(-27, -14, 19, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    ctx.strokeStyle = skin.main; ctx.beginPath(); ctx.arc(-27, -14, 19, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
     // Dorsal
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(1, -35, 10, 0, 7); ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#111'; ctx.font = '900 13px system-ui'; ctx.fillText('1', -3.5, -30);
@@ -298,21 +393,21 @@
     ctx.strokeStyle = '#111'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(15, -44); ctx.lineTo(21, -50); ctx.lineTo(27, -48); ctx.stroke();
     // Piloto: postura reactiva, traje, protecciones, guantes y botas
     const hipX = -4 - leanPose * 3, hipY = -45, shX = 7 + leanPose * 4, shY = -65;
-    ctx.strokeStyle = '#0d2f73'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(shX, shY); ctx.stroke();
+    ctx.strokeStyle = skin.suit; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(shX, shY); ctx.stroke();
     ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(hipX + 2, hipY - 3); ctx.lineTo(shX + 2, shY + 3); ctx.stroke();
-    ctx.strokeStyle = '#123a8f'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(shX, shY + 2); ctx.lineTo(17, -55); ctx.lineTo(24, -49); ctx.stroke(); // brazo
+    ctx.strokeStyle = skin.suit; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(shX, shY + 2); ctx.lineTo(17, -55); ctx.lineTo(24, -49); ctx.stroke(); // brazo
     ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(5, -34); ctx.lineTo(1, -20); ctx.stroke(); // pierna
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(6, -34, 5, 0, 7); ctx.fill(); // rodillera
     ctx.fillStyle = '#111'; ctx.beginPath(); ctx.roundRect(-5, -23, 15, 7, 3); ctx.fill(); // bota
-    ctx.beginPath(); ctx.arc(25, -49, 5, 0, 7); ctx.fillStyle = '#d92323'; ctx.fill(); // guante
+    ctx.beginPath(); ctx.arc(25, -49, 5, 0, 7); ctx.fillStyle = skin.main; ctx.fill(); // guante
     // Casco con visera, gafas y mentonera
     const hx = shX + 6, hy = shY - 9;
-    const helmet = ctx.createLinearGradient(hx - 12, hy - 12, hx + 14, hy + 10); helmet.addColorStop(0, '#fff176'); helmet.addColorStop(.6, '#ffd23f'); helmet.addColorStop(1, '#f39c12');
+    const helmet = ctx.createLinearGradient(hx - 12, hy - 12, hx + 14, hy + 10); helmet.addColorStop(0, '#ffffff'); helmet.addColorStop(.35, skin.helmet); helmet.addColorStop(1, skin.dark);
     ctx.beginPath(); ctx.arc(hx, hy, 12, 0, 7); ctx.fillStyle = helmet; ctx.fill();
-    ctx.fillStyle = '#123a8f'; ctx.beginPath(); ctx.moveTo(hx + 2, hy - 8); ctx.lineTo(hx + 18, hy - 5); ctx.lineTo(hx + 17, hy - 1); ctx.lineTo(hx + 3, hy - 2); ctx.closePath(); ctx.fill(); // visera
+    ctx.fillStyle = skin.suit; ctx.beginPath(); ctx.moveTo(hx + 2, hy - 8); ctx.lineTo(hx + 18, hy - 5); ctx.lineTo(hx + 17, hy - 1); ctx.lineTo(hx + 3, hy - 2); ctx.closePath(); ctx.fill(); // visera
     ctx.fillStyle = '#102a43'; ctx.beginPath(); ctx.roundRect(hx + 3, hy - 3, 12, 6, 3); ctx.fill(); // gafas
     ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(hx + 6, hy - 2, 4, 2);
-    ctx.fillStyle = '#d92323'; ctx.beginPath(); ctx.roundRect(hx + 2, hy + 4, 13, 6, 3); ctx.fill(); // mentonera
+    ctx.fillStyle = skin.main; ctx.beginPath(); ctx.roundRect(hx + 2, hy + 4, 13, 6, 3); ctx.fill(); // mentonera
     ctx.restore();
   }
   function bind(id, key) {
@@ -334,7 +429,11 @@
   addEventListener('keydown', e => { if (keyMap[e.key]) keys[keyMap[e.key]] = true; if (e.key === 'r') reset(); });
   addEventListener('keyup', e => { if (keyMap[e.key]) keys[keyMap[e.key]] = false; });
   syncSound();
-  function startGame() { document.getElementById('play').textContent = '▶ JUGAR'; if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); reset(); playing = true; document.getElementById('menu').classList.add('hidden'); startEngine(); if (audio) audio.resume(); document.getElementById('msg').textContent = '🏍️ Toca GAS para salir'; }
+  function startGame() {
+    const today=todayKey();
+    if(profile.lastPlay!==today){ const y=new Date(Date.now()-86400000).toISOString().slice(0,10); profile.streak = profile.lastPlay===y ? profile.streak+1 : 1; profile.lastPlay=today; }
+    profile.games++; saveProfile(); renderProfile();
+    document.getElementById('play').textContent = '▶ JUGAR'; if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); reset(); playing = true; document.getElementById('menu').classList.add('hidden'); startEngine(); if (audio) audio.resume(); document.getElementById('msg').textContent = '🏍️ Toca GAS para salir'; }
   document.getElementById('play').addEventListener('click', startGame);
   function togglePause() { if (!playing) return; paused = !paused; document.getElementById('pauseDist').textContent = document.getElementById('dist').textContent; document.getElementById('pausePoints').textContent = Math.floor(points); document.getElementById('pauseMenu').classList.toggle('hidden', !paused); document.getElementById('msg').textContent = ''; }
   document.getElementById('pause').addEventListener('click', togglePause);
