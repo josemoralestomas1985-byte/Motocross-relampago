@@ -1,36 +1,23 @@
-# 🏍️ Motocross Relámpago
+# Motocross Relámpago
 
-Juego de motocross en 2D creado por Jose Morales Tomás.
+Juego de motocross para móvil y navegador, creado por **Jose Antonio Morales Tomás**.
 
-Circuito infinito con colinas y rampas. Acelera, frena y controla
-la moto en el aire durante los saltos. Haz backflips y frontflips
-para ganar puntos extra, pero aterriza bien o te caerás.
+Salta colinas, inclina la moto en el aire, haz backflips y frontflips, suma puntos y bate tu récord de distancia.
 
-## Cómo se juega
+## Cómo jugar
 
-- **🔥 GAS**: acelera. En el aire levanta la rueda delantera.
-- **🛑 FRENO**: frena. En el aire baja el morro.
-- **◀ INCLINAR**: inclina la moto hacia atrás.
-- **INCLINAR ▶**: inclina la moto hacia adelante.
+- **GAS**: avanzar y levantar la rueda delantera en el aire.
+- **FRENO**: frenar y bajar el morro en el aire.
+- **INCLINAR ◀ ▶**: girar la moto en el aire.
+- Aterriza con las ruedas alineadas con la pendiente o te caerás.
+- Teclas: flechas, A/D, P pausa, R reiniciar.
 
-En ordenador también funciona con las flechas del teclado,
-las teclas A y D para inclinar, y R para reiniciar.
+## Características
 
-## Puntos
+- Menú con tutorial de 5 segundos y récord guardado en el dispositivo.
+- Botón para compartir el récord.
+- Pausa manual y automática al salir de la app.
+- Sonido de motor opcional y polvo al acelerar/aterrizar.
+- PWA instalable: manifest, iconos y service worker.
 
-- Avanzar suma puntos.
-- **Backflip o frontflip** aterrizado: +500 puntos.
-- Tu récord de distancia se guarda en el móvil.
-
-## Jugar
-
-Abre `index.html` en el navegador de tu Android, o juega desde
-GitHub Pages cuando esté activado.
-
-## Futuro
-
-- Sonido de motor y polvo tras la rueda.
-- Monedas para recoger y trucos con nombre.
-- Circuitos distintos: desierto, nieve, noche.
-- Motos y pilotos desbloqueables.
-- Publicación en Google Play.
+Jugar: https://josemoralestomas1985-byte.github.io/Motocross-relampago/
